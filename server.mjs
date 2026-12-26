@@ -1,0 +1,4 @@
+import http from 'node:http';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';import path from 'node:path';import handler from './lib/backend.mjs';
+try{process.loadEnvFile('.env')}catch{}
+const root=fileURLToPath(new URL('./public/',import.meta.url)),mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'};
+http.createServer(async(req,res)=>{let url=new URL(req.url,'http://localhost');if(url.pathname==='/api/workspace')return handler(req,res);let p=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!p.startsWith(root)){res.writeHead(403).end();return}try{let b=await readFile(p);res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');res.end(b)}catch{res.writeHead(404).end('Not found')}}).listen(process.env.PORT||3000,()=>console.log('allthesheets! http://localhost:'+(process.env.PORT||3000)));

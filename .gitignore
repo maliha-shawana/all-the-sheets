@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+.vercel
+.local-state.json
+node_modules
