@@ -93,11 +93,11 @@ function routineState(qa=page==='qa'){
  const confirmed=new Set(data.routineConfirmed?.[teacherKey(chosen)]||[]);
  return {all,programs,names,chosen,program,scoped,list,versions,confirmedCount:versions.filter(v=>confirmed.has(v)).length};
 }
-function routineHeaders(qa){return qa?['Date','Time','Program','Subject','Assigned teacher','Chapter / Topic','Class link','Actions']:['Date','Time','Program / Course','Subject','Chapter','Class title','Topic mapping','Teacher(s)','Actions']}
+function routineHeaders(qa,forCopy=false){return qa?['Date','Time','Program','Subject','Assigned teacher','Chapter / Topic','Class link','Actions']:[...(forCopy?['Date','Time']:['Date / Time']),'Program / Course','Subject','Chapter','Class title','Teacher(s)','Actions']}
 const routineTime=t=>{const m=String(t||'').match(/^(\d{2}):(\d{2})$/);return m?(+m[1]%12||12)+':'+m[2]+' '+(+m[1]>=12?'PM':'AM'):timeLabel(t)};
 function routineValues(c,qa){
  return qa?[c.date,routineTime(c.time),c.course,c.subject,sessionTeachers(c).join(' / '),c.topic,validClassLink(c.classLink)]:
- [c.date,routineTime(c.time),programName(c.track)+' · '+(c.course||''),c.subject,c.chapter,c.topic,c.mapping,sessionTeachers(c).join(' / ')];
+ [c.date,routineTime(c.time),programName(c.track)+' · '+(c.course||''),c.subject,c.chapter,c.topic,sessionTeachers(c).join(' / ')];
 }
 function teacherPage(qa=false){
  const r=routineState(qa),{all,programs,names,chosen,program,scoped,list,versions,confirmedCount}=r;
@@ -114,7 +114,7 @@ function teacherPage(qa=false){
  const rows=list.map(c=>{
   const row=qa?[safe(fmtDate(c.date)),safe(routineTime(c.time)),safe(c.course),safe(c.subject),safe(sessionTeachers(c).join(' / ')),safe(c.topic),
     validClassLink(c.classLink)?'<a class="btn ghost mini routine-link" target="_blank" rel="noopener noreferrer" href="'+esc(validClassLink(c.classLink))+'">Open class link</a>':tag('Link pending')]:
-   [safe(fmtDate(c.date)),safe(routineTime(c.time)),tag(programName(c.track))+'<span class="sub">'+safe(c.course)+'</span>',safe(c.subject),safe(c.chapter),safe(c.topic),safe(c.mapping),safe(sessionTeachers(c).join(' / '))];
+   ['<strong>'+safe(fmtDate(c.date))+'</strong><span class="sub">'+safe(routineTime(c.time))+'</span>',tag(programName(c.track))+'<span class="sub">'+safe(c.course)+'</span>',safe(c.subject),safe(c.chapter),safe(c.topic),safe(sessionTeachers(c).join(' / '))];
   return [...row,sessionTeachers(c).length?'<button class="btn ghost mini" data-routine-change="'+esc(routineKey(c))+'">Request change</button>':tag('Teacher pending')];
  });
  return title(qa?'Q&A confirmation':'Class confirmation',qa?'Review monthly Q&A sessions and access assigned class links.':'Review monthly routines by teacher, program or subject.')+
@@ -122,7 +122,7 @@ function teacherPage(qa=false){
  (!all.length?note('No routine has been entered for this month in the source sheet.','warn'):top)+
  (data.routineStatusUnavailable?note('Confirmation status could not be loaded. Refresh before confirming.','warn'):'')+
  '<div class="panel-title routine-table-head"><div><h2>'+(chosen?safe(chosen):'All teachers')+' · '+esc(monthName(month))+'</h2><span class="sub">'+list.length+' displayed '+(qa?'sessions':'classes')+' · '+routineTeachers(list).length+' teachers</span></div><button class="btn ghost mini" id="copyRoutine" '+(!list.length?'disabled':'')+'>Copy routine</button></div>'+
- '<div class="routine-table">'+table(routineHeaders(qa),rows)+'</div></div>';
+ '<div class="routine-table'+(qa?'':' class-routine')+'">'+table(routineHeaders(qa),rows)+'</div></div>';
 }
 function routineAction(request=false){
  const qa=page==='qa',r=routineState(qa);
@@ -187,7 +187,7 @@ document.addEventListener('click',async e=>{
  if(id==='clearRoutineTeacher'){routineTeacher='';render();return}
  if(id==='confirmRoutine'){routineAction(false);return}
  if(id==='requestRoutine'){routineAction(true);return}
- if(id==='copyRoutine'){const qa=page==='qa';await copy(tsv([routineHeaders(qa).slice(0,-1),...routineState(qa).list.map(c=>routineValues(c,qa))]));return}
+ if(id==='copyRoutine'){const qa=page==='qa';await copy(tsv([routineHeaders(qa,true).slice(0,-1),...routineState(qa).list.map(c=>routineValues(c,qa))]));return}
  if(id==='saveTemplate'){localStorage.setItem('ats_template_'+captionType,$('#captionTemplate').value);toast('Template saved in this browser.');return}
  if(id==='generateCaption'){let template=$('#captionTemplate').value;if(!template){toast('Paste your preferred format first.');return}$('#captionOutput').textContent=template.replaceAll('{month}',monthName(month)).replaceAll('{batch}',$('#batch').value).replaceAll('{details}',$('#captionDetails').value);return}
  if(id==='copyCaption'){await copy($('#captionOutput').textContent);return}

@@ -39,7 +39,9 @@ test('render both slot checker views and verify teacher selection does not chang
   await click({page:'classes'});html=el('#app').innerHTML;
   assert.match(html,/All teachers · January 2027/);
   assert.match(html,/205 displayed classes/);
-  assert.match(html,/Class title/);assert.match(html,/Topic mapping/);
+  assert.match(html,/Class title/);assert.doesNotMatch(html,/<th>Topic mapping<\/th>/);
+  assert.match(html,/<th>Date \/ Time<\/th>/);
+  assert.match(html,/<td><strong>[^<]+<\/strong><span class="sub">[^<]+<\/span><\/td>/);
   assert.doesNotMatch(html,/data-confirm=/);
   const jan=confirmationRoutine(data.classes,'2027-01');
   const teacher=routineTeachers(jan)[0];

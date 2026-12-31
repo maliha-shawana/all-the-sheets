@@ -23,4 +23,7 @@
 .routine-table th{position:sticky;top:0;z-index:1}
 .routine-table td:nth-child(1),.routine-table td:nth-child(2){white-space:nowrap}
 .routine-table td{line-height:1.55}
+.class-routine table{min-width:860px}
+.class-routine td:nth-child(2){white-space:normal}
+.class-routine td:first-child{white-space:nowrap}
 .routine-link{white-space:nowrap}
