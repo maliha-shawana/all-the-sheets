@@ -78,3 +78,22 @@ export function canUseSlot(slot, track) {
   return !!slot && !slot.uncertain && slot.free > 0 && TRACKS.includes(track)
     && (track !== 'Demo class' || (slot.time === '20:30' && slot.programs.find(p => p.track === track).used < CAPACITIES[track][2]));
 }
+
+// Monthly confirmations share the same deduplicated sessions as the slot checker.
+export const CONFIRMATION_TRACKS = ['HSC 27 SMP', 'HSC 28', 'Demo class', 'HSC 27'];
+export const routineProgram = (c, qa = false) => qa ? clean(c.course) : c.track;
+export const routineKey = c => {
+  const code = clean(c.code).toLowerCase();
+  const coded = code && !['n/a','na','-','pending'].includes(code);
+  return JSON.stringify([c.track,c.date,c.time,coded ? code : c.id,coded ? '' : c.row ?? '']);
+};
+export function confirmationRoutine(classes, month, qa = false, teacher = '', program = 'all') {
+  return orderRoutine(uniqueSessions(classes.filter(c => c.date.startsWith(month) &&
+    (qa ? c.track === 'Q&A' && !!(c.course || c.subject || sessionTeachers(c).length) : CONFIRMATION_TRACKS.includes(c.track))))
+    .filter(c => (!teacher || matchesTeacher(c, teacher)) &&
+      (program === 'all' || routineProgram(c, qa) === program)));
+}
+export function routineTeachers(classes) {
+  return [...new Map(classes.flatMap(sessionTeachers).filter(Boolean)
+    .map(t => [teacherKey(t), t])).values()].sort((a,b) => a.localeCompare(b));
+}

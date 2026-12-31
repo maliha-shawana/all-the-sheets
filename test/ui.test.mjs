@@ -2,13 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {normalize} from '../lib/model.mjs';
+import {uniqueSessions,routineKey,confirmationRoutine,routineTeachers} from '../public/schedule.js';
 test('render both slot checker views and verify teacher selection does not change availability markup',async()=>{
  const nodes=new Map(),listeners={};
- const el=s=>{if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',hidden:false,style:{},classList:{remove(){},toggle(){}}});return nodes.get(s)};
+ const el=s=>{if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',hidden:false,style:{},focus(){},setSelectionRange(){},classList:{remove(){},toggle(){}}});return nodes.get(s)};
  const prev={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch,setInterval:globalThis.setInterval};
  globalThis.document={querySelector:el,addEventListener:(name,fn)=>{listeners[name]=fn},activeElement:null};
  globalThis.window={scrollTo(){}};
- const data=normalize(JSON.parse(readFileSync(new URL('../lib/snapshot.json',import.meta.url))));
+ const fixture=JSON.parse(readFileSync(new URL('../lib/snapshot.json',import.meta.url)));
+ fixture['Q&A'].find((r,i)=>i>0&&r[2])[7]='https://example.com/qa-link';
+ const data=normalize(fixture);
+ data.routineVersions=Object.fromEntries(uniqueSessions(data.classes).map((c,i)=>[routineKey(c),'version-'+i]));
+ data.routineConfirmed={};
  globalThis.fetch=async()=>({ok:true,json:async()=>({...data,mode:'snapshot',demoCapacity:1,admin:false})});
  globalThis.setInterval=()=>0;
  try{
@@ -31,5 +36,33 @@ test('render both slot checker views and verify teacher selection does not chang
   assert.equal((html.match(/data-slot-change=/g)||[]).length,5);
   assert.equal(html.slice(html.indexOf('January 2027 · Overall availability')),availBefore);
   assert.doesNotMatch(html,/Teacher busy|undefined \/ /);
+  await click({page:'classes'});html=el('#app').innerHTML;
+  assert.match(html,/All teachers · January 2027/);
+  assert.match(html,/205 displayed classes/);
+  assert.match(html,/Class title/);assert.match(html,/Topic mapping/);
+  assert.doesNotMatch(html,/data-confirm=/);
+  const jan=confirmationRoutine(data.classes,'2027-01');
+  const teacher=routineTeachers(jan)[0];
+  listeners.change({target:{id:'routineTeacher',value:teacher}});
+  html=el('#app').innerHTML;
+  assert.match(html,/id="confirmRoutine"/);assert.match(html,/id="requestRoutine"/);
+  assert.equal((html.match(/id="confirmRoutine"/g)||[]).length,1);
+  const expected=confirmationRoutine(data.classes,'2027-01',false,teacher);
+  assert.equal((html.match(/data-routine-change=/g)||[]).length,expected.length);
+  listeners.change({target:{id:'routineProgram',value:expected[0].track}});
+  html=el('#app').innerHTML;
+  assert.equal((html.match(/data-routine-change=/g)||[]).length,expected.filter(c=>c.track===expected[0].track).length);
+  listeners.input({target:{id:'routineSubject',value:'nonexistent',selectionStart:11}});
+  assert.match(el('#app').innerHTML,/0 displayed classes/);
+  await click({page:'qa'});listeners.change({target:{id:'month',value:'2026-12'}});html=el('#app').innerHTML;
+  assert.ok(html.includes(confirmationRoutine(data.classes,'2026-12',true).length+' displayed sessions'));assert.match(html,/Assigned teacher/);
+  assert.match(html,/href="https:\/\/example.com\/qa-link"/);
+  assert.doesNotMatch(html,/Topic mapping/);
+  const qa=confirmationRoutine(data.classes,'2026-12',true).find(c=>c.teacher);
+  listeners.change({target:{id:'routineTeacher',value:qa.teacher}});html=el('#app').innerHTML;
+  assert.match(html,/id="confirmRoutine"/);assert.match(html,/id="requestRoutine"/);
+  listeners.change({target:{id:'routineDate',value:qa.date}});
+  assert.equal((el('#app').innerHTML.match(/data-routine-change=/g)||[]).length,confirmationRoutine(data.classes,'2026-12',true,qa.teacher).filter(c=>c.date===qa.date).length);
+
  }finally{for(const [k,v] of Object.entries(prev))globalThis[k]=v}
 });

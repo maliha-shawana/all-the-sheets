@@ -9,3 +9,18 @@
 .slot-count strong{color:#142e23;font-size:17px}
 .routine-counts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 @media(max-width:850px){.slot-count{grid-column:1/-1}.slot-switch{align-items:flex-start}}
+
+/* Monthly class and Q&A routines */
+.routine-controls{align-items:end}
+.routine-teacher-picker{display:flex;gap:6px;align-items:center}
+.routine-teacher-picker input{min-width:0;flex:1}
+.routine-banner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#eef6ea;border:1px solid #d6e6d2;padding:16px;border-radius:12px;margin-bottom:16px}
+.routine-banner h2{font-size:20px}
+.routine-status{margin-top:8px}
+.routine-table-head{flex-wrap:wrap;gap:12px}
+.routine-table .tablewrap{max-height:68vh;overflow:auto}
+.routine-table table{min-width:1060px}
+.routine-table th{position:sticky;top:0;z-index:1}
+.routine-table td:nth-child(1),.routine-table td:nth-child(2){white-space:nowrap}
+.routine-table td{line-height:1.55}
+.routine-link{white-space:nowrap}
