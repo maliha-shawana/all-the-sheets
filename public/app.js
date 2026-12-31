@@ -90,7 +90,7 @@ function teacherSlotView(){
  let names=[...new Map(all.flatMap(sessionTeachers).map(t=>[key(t),t])).values()].sort((a,b)=>a.localeCompare(b));
  let list=monthlyRoutine(data.classes,month,slotTeacher),audit=clashAudit();
  return '<div class="panel"><div class="controls">'+monthField()+'<div class="field"><label for="slotTeacher">Select teacher</label><select id="slotTeacher"><option value="">Choose a teacher</option>'+names.map(t=>'<option value="'+esc(t)+'" '+(slotTeacher&&key(t)===key(slotTeacher)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div></div>'+
- (!all.length?note('No routine has been entered for these programs in this month.','warn'):slotTeacher?'<div class="panel-title"><div><h2>'+safe(slotTeacher)+' · '+esc(monthName(month))+'</h2><span class="sub">'+list.length+' unique classes across the three programs</span></div><button class="btn ghost mini" id="copySlotRoutine">Copy routine</button></div><div class="routine-counts">'+tracks.map(t=>'<span class="tag">'+esc(t)+' · '+list.filter(c=>c.track===t).length+'</span>').join('')+'</div>'+table(['Date / Time','Program / Subject','Class code / Source row','Class title','Teacher(s)','Flag','Actions'],list.map(c=>sessionRow(c,true)),list.map(c=>rowFlag(audit.bySession.get(slotSessionKey(c))||[]))):empty('Choose a teacher to see their monthly class routine.'))+
+ (!all.length?note('No routine has been entered for these programs in this month.','warn'):slotTeacher?'<div class="panel-title"><div><h2>'+safe(slotTeacher)+' · '+esc(monthName(month))+'</h2><span class="sub">'+list.length+' unique classes across the three programs</span></div><div class="actions"><button class="btn mini" id="viewSlotRoutine" '+(!list.length?'disabled':'')+'>View routine</button><button class="btn ghost mini" id="copySlotRoutine">Copy routine</button></div></div><div class="routine-counts">'+tracks.map(t=>'<span class="tag">'+esc(t)+' · '+list.filter(c=>c.track===t).length+'</span>').join('')+'</div>'+table(['Date / Time','Program / Subject','Class code / Source row','Class title','Teacher(s)','Flag','Actions'],list.map(c=>sessionRow(c,true)),list.map(c=>rowFlag(audit.bySession.get(slotSessionKey(c))||[]))):empty('Choose a teacher to see their monthly class routine.'))+
  '</div>'+availabilityTable();
 }
 function clashesForScope(){return clashScope==='month'?clashAudit().issues.filter(i=>i.date.startsWith(clashMonth)):upcomingIssues()}
@@ -163,8 +163,49 @@ function teacherPage(qa=false){
  '<div class="panel routine-panel">'+filters+
  (!all.length?note('No routine has been entered for this month in the source sheet.','warn'):top)+
  (data.routineStatusUnavailable?note('Confirmation status could not be loaded. Refresh before confirming.','warn'):'')+
- '<div class="panel-title routine-table-head"><div><h2>'+(chosen?safe(chosen):'All teachers')+' · '+esc(monthName(month))+'</h2><span class="sub">'+list.length+' displayed '+(qa?'sessions':'classes')+' · '+routineTeachers(list).length+' teachers</span></div><button class="btn ghost mini" id="copyRoutine" '+(!list.length?'disabled':'')+'>Copy routine</button></div>'+
+ '<div class="panel-title routine-table-head"><div><h2>'+(chosen?safe(chosen):'All teachers')+' · '+esc(monthName(month))+'</h2><span class="sub">'+list.length+' displayed '+(qa?'sessions':'classes')+' · '+routineTeachers(list).length+' teachers</span></div><div class="actions">'+(chosen&&scoped.length?'<button class="btn mini" id="viewRoutine">View routine</button>':'')+'<button class="btn ghost mini" id="copyRoutine" '+(!list.length?'disabled':'')+'>Copy routine</button></div></div>'+
  '<div class="routine-table'+(qa?'':' class-routine')+'">'+table(routineHeaders(qa),rows)+'</div></div>';
+}
+// A standalone document-style view; the print stylesheet exports only this routine.
+let previewReturnFocus=null,previewPreviousTitle='';
+function openRoutinePreview(fromSlots=false){
+ const qa=!fromSlots&&page==='qa',r=fromSlots?null:routineState(qa);
+ const name=fromSlots?slotTeacher:r.chosen;
+ const list=fromSlots?monthlyRoutine(data.classes,month,slotTeacher):r.scoped;
+ if(!name||!list.length)return toast('Select a teacher with a scheduled routine.');
+ const scope=fromSlots?'All three slot programs':r.program==='all'?'All programs':programName(r.program);
+ const count=list.length,heading=qa?'Q&A Routine':'Class Routine';
+ const rows=orderRoutine(list).map(c=>{
+  const dateLabel=new Date(c.date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const weekday=new Date(c.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'});
+  const program=qa?c.course:programName(c.track);
+  const courses=qa?[]:(c.courses?.length?c.courses:[c.course]).filter(Boolean).filter(x=>x!==program);
+  const teachers=sessionTeachers(c);
+  const link=qa?validClassLink(c.classLink):'';
+  const assignment=(teachers.length?safe(teachers.join(' / ')):'—')+
+   (qa?'<span class="preview-link">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Open class link</a>':'Link pending')+'</span>':'');
+  return '<tr class="preview-row"><td class="preview-date"><strong>'+esc(dateLabel)+'</strong><span>'+esc(weekday)+'</span><b>'+safe(routineTime(c.time))+'</b></td>'+
+   '<td class="preview-subject"><span class="preview-program">'+safe(program)+'</span><strong>'+safe(c.subject)+'</strong>'+courses.map(v=>'<small>'+safe(v)+'</small>').join('')+'</td>'+
+   '<td class="preview-topic">'+(!qa&&c.chapter?'<strong>'+safe(c.chapter)+'</strong>':'')+(c.topic?'<span>'+safe(c.topic)+'</span>':!c.chapter||qa?'<span>—</span>':'')+'</td>'+
+   '<td class="preview-assignment">'+assignment+'</td></tr>';
+ }).join('');
+ const synced=data.mode==='snapshot'?'Snapshot · 26 Dec 2026':data.syncedAt?'Last synced '+new Date(data.syncedAt).toLocaleString('en-GB',{timeZone:'Asia/Dhaka',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Current loaded schedule';
+ previewReturnFocus=document.activeElement;previewPreviousTitle=document.title||'allthesheets!';
+ document.title=name+' - '+heading+' - '+monthName(month);
+ $('#routinePreview').innerHTML='<div class="preview-toolbar"><button class="btn ghost" id="closeRoutinePreview">← Back</button><span class="preview-toolbar-title">Routine preview</span><button class="btn preview-print" id="printRoutinePreview">Print / Save PDF</button></div>'+
+ '<div class="preview-paper"><header class="preview-heading"><div><span class="preview-brand">10 Minute School</span><h1 id="previewTitle">'+esc(heading)+' · '+esc(monthName(month))+'</h1><h2>'+safe(name)+'</h2><div class="preview-meta">'+esc(scope)+' <span>·</span> '+count+' '+(qa?'sessions':'classes')+' <span>·</span> Asia/Dhaka</div></div><div class="preview-count"><strong>'+count+'</strong><span>'+(qa?'Sessions':'Classes')+'</span></div></header>'+
+ '<div class="preview-table-wrap"><table class="preview-table"><thead><tr><th>Date / Time</th><th>Program / Subject</th><th>'+(qa?'Topic':'Chapter / Class title')+'</th><th>'+(qa?'Assigned teacher / Link':'Teacher(s)')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ '<footer class="preview-footer"><span>allthesheets! · HSC Program Team</span><span>'+safe(synced)+'</span></footer></div>';
+ $('#routinePreview').hidden=false;$('#routinePreview').scrollTop=0;
+ document.body.classList.add('routine-preview-open');
+ $('main').inert=true;$('.sidebar').inert=true;
+ $('#closeRoutinePreview').focus();
+}
+function closeRoutinePreview(){
+ $('#routinePreview').hidden=true;document.body.classList.remove('routine-preview-open');
+ $('main').inert=false;$('.sidebar').inert=false;
+ if(previewPreviousTitle)document.title=previewPreviousTitle;previewPreviousTitle='';
+ previewReturnFocus?.focus?.();previewReturnFocus=null;
 }
 function routineAction(request=false){
  const qa=page==='qa',r=routineState(qa);
@@ -202,7 +243,7 @@ function render(){navRender();$('#breadcrumb').textContent='Workspace / '+module
 }
 function go(p){if(page!==p){routineTeacher='';routineSubject='';routineProgramFilter='all';routineDate=''}page=p;search='';$('#modal').hidden=true;$('.sidebar').classList.remove('show');render();window.scrollTo({top:0});if(p==='admin'&&data.admin)loadAdmin()}
 function openModal(html){$('#dialogBody').innerHTML=html;$('#modal').hidden=false;$('.dialog input, .dialog select')?.focus()}
-const close=()=>$('#modal').hidden=true;$('#close').onclick=close;$('#modal').onclick=e=>{if(e.target===$('#modal'))close()};document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const close=()=>$('#modal').hidden=true;$('#close').onclick=close;$('#modal').onclick=e=>{if(e.target===$('#modal'))close()};document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#routinePreview').hidden)closeRoutinePreview();else close()}});
 function login(){openModal('<h2 id="dialogTitle">Admin key</h2><p>Only authorized program admin may access requests and private NAS details.</p><form id="loginForm"><div class="field"><label>Admin password</label><input name="password" type="password" required autocomplete="current-password"></div><div class="actions"><button type="submit" class="btn">Unlock admin</button></div></form>');$('#loginForm').onsubmit=async e=>{e.preventDefault();try{await api('login',{password:new FormData(e.target).get('password')});data.admin=true;$('#admin').textContent=adminKeyText();close();go('admin');toast('Admin unlocked.')}catch(e){toast(e.message)}}}
 async function loadAdmin(){try{adminData=await api('admin');if(page==='admin')render()}catch(e){toast(e.message)}}
 function formInput(label,name,value,type='text'){return '<div class="field"><label>'+label+'</label><input type="'+type+'" name="'+name+'" value="'+esc(value||'')+'"></div>'}
@@ -226,6 +267,10 @@ document.addEventListener('click',async e=>{
  if(id==='compare'){b.disabled=true;try{let r=await api('sync',{});await sync(true,true);await loadAdmin();toast(r.changes+' source changes detected.')}finally{b.disabled=false}return}
  if(id==='copyClashes'){const rows=visibleClashes().flatMap(i=>i.sessions.map(c=>[i.date,routineTime(i.time),i.label,i.detail,c.track,sourceRows(c),c.code,c.course,c.subject,c.topic,sessionTeachers(c).join(' / '),smpGroups(c).join(' / ')]));await copy(tsv([['Date','Time','Flag','Reason','Sheet tab','Sheet row(s)','Class code','Course','Subject','Class title','Teacher(s)','SMP groups'],...rows]));return}
  if(id==='copySlots'){const unknown=!hasMonthlySchedule(data.classes,month);await copy(tsv([['Date','4:30 PM free','6:30 PM free','8:30 PM free'],...dayList(month).map(d=>[d,...slots(d).map(s=>unknown?'No data':s.uncertain?'Check time':s.free)])]));return}
+ if(id==='viewSlotRoutine'){openRoutinePreview(true);return}
+ if(id==='viewRoutine'){openRoutinePreview(false);return}
+ if(id==='closeRoutinePreview'){closeRoutinePreview();return}
+ if(id==='printRoutinePreview'){if(!$('#routinePreview').hidden)window.print();return}
  if(id==='copySlotRoutine'){await copy(tsv([['Date','Time','Program','Course(s)','Class code','Subject','Chapter','Topic','Teacher(s)','Flag'],...monthlyRoutine(data.classes,month,slotTeacher).map(c=>[c.date,c.time,c.track,c.course,c.code,c.subject,c.chapter,c.topic,sessionTeachers(c).join(' / '),(clashAudit().bySession.get(slotSessionKey(c))||[]).map(i=>i.label).join(' | ')])]));return}
  if(id==='copyShots'){await copy(tsv([['Stream','Subject','Chapter','Teacher','Last Date','Status'],...data.shoots.filter(s=>s.state===status&&(kind==='all'||s.kind===kind)&&(!search||(s.subject+' '+s.chapter+' '+s.teacher).toLowerCase().includes(search.toLowerCase()))).map(s=>[s.kind,s.subject,s.chapter,s.teacher,s.last,stateLabels[s.state]])]));return}
  if(id==='clearRoutineTeacher'){routineTeacher='';render();return}

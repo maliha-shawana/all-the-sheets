@@ -7,8 +7,9 @@ test('render both slot checker views and verify teacher selection does not chang
  const nodes=new Map(),listeners={};
  const el=s=>{if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',hidden:false,style:{},focus(){},setSelectionRange(){},classList:{remove(){},toggle(){}}});return nodes.get(s)};
  const prev={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch,setInterval:globalThis.setInterval};
- globalThis.document={querySelector:el,addEventListener:(name,fn)=>{listeners[name]=fn},activeElement:null};
- globalThis.window={scrollTo(){}};
+ let prints=0;
+ globalThis.document={querySelector:el,addEventListener:(name,fn)=>{listeners[name]=fn},activeElement:null,body:{classList:{add(){},remove(){}}}};
+ globalThis.window={scrollTo(){},print(){prints++}};
  const fixture=JSON.parse(readFileSync(new URL('../lib/snapshot.json',import.meta.url)));
  fixture['Q&A'].find((r,i)=>i>0&&r[2])[7]='https://example.com/qa-link';
  const data=normalize(fixture);
@@ -19,7 +20,7 @@ test('render both slot checker views and verify teacher selection does not chang
  try{
   await import('../public/app.js');
   await new Promise(r=>setImmediate(r));
-  const click=async dataset=>listeners.click({target:{closest:()=>({dataset,id:''})}});
+  const click=async (dataset,id='')=>listeners.click({target:{closest:()=>({dataset,id})}});
   await click({page:'slots'});let html=el('#app').innerHTML;
   assert.match(html,/Date-wise availability/);assert.match(html,/Teacher-wise routine/);assert.doesNotMatch(html,/id="slotTeacher"/);
   listeners.change({target:{id:'day',value:'2026-12-30'}});html=el('#app').innerHTML;
@@ -36,6 +37,15 @@ test('render both slot checker views and verify teacher selection does not chang
   assert.equal((html.match(/data-slot-change=/g)||[]).length,5);
   assert.equal(html.slice(html.indexOf('January 2027 · Overall availability')),availBefore);
   assert.doesNotMatch(html,/Teacher busy|undefined \/ /);
+  assert.match(html,/id="viewSlotRoutine"/);
+  await click({},'viewSlotRoutine');
+  let preview=el('#routinePreview');
+  assert.equal(preview.hidden,false);assert.match(preview.innerHTML,/Class Routine · January 2027/);
+  assert.match(preview.innerHTML,/Abdullah Al Mahin/);assert.equal((preview.innerHTML.match(/class="preview-row"/g)||[]).length,5);
+  assert.match(preview.innerHTML,/Print \/ Save PDF/);assert.doesNotMatch(preview.innerHTML,/Topic mapping/);
+  await click({},'printRoutinePreview');assert.equal(prints,1);
+  await click({},'closeRoutinePreview');assert.equal(preview.hidden,true);
+
   await click({slotView:'clashes'});
   listeners.change({target:{id:'clashScope',value:'month'}});
   listeners.change({target:{id:'clashMonth',value:'2027-01'}});
@@ -74,6 +84,13 @@ test('render both slot checker views and verify teacher selection does not chang
   assert.equal((html.match(/data-routine-change=/g)||[]).length,expected.filter(c=>c.track===expected[0].track).length);
   listeners.input({target:{id:'routineSubject',value:'nonexistent',selectionStart:11}});
   assert.match(el('#app').innerHTML,/0 displayed classes/);
+  // A subject search must not omit other classes from the selected program's full routine.
+  assert.match(el('#app').innerHTML,/id="viewRoutine"/);
+  await click({},'viewRoutine');
+  assert.equal(preview.hidden,false);assert.match(preview.innerHTML,/Class Routine · January 2027/);
+  assert.equal((preview.innerHTML.match(/class="preview-row"/g)||[]).length,expected.filter(c=>c.track===expected[0].track).length);
+  await click({},'closeRoutinePreview');
+
   await click({page:'qa'});listeners.change({target:{id:'month',value:'2026-12'}});html=el('#app').innerHTML;
   assert.ok(html.includes(confirmationRoutine(data.classes,'2026-12',true).length+' displayed sessions'));assert.match(html,/Assigned teacher/);
   assert.match(html,/href="https:\/\/example.com\/qa-link"/);
@@ -83,6 +100,11 @@ test('render both slot checker views and verify teacher selection does not chang
   assert.match(html,/id="confirmRoutine"/);assert.match(html,/id="requestRoutine"/);
   listeners.change({target:{id:'routineDate',value:qa.date}});
   assert.equal((el('#app').innerHTML.match(/data-routine-change=/g)||[]).length,confirmationRoutine(data.classes,'2026-12',true,qa.teacher).filter(c=>c.date===qa.date).length);
+  await click({},'viewRoutine');
+  assert.match(preview.innerHTML,/Q&amp;A Routine · December 2026/);assert.match(preview.innerHTML,/href="https:\/\/example.com\/qa-link"/);
+  assert.equal((preview.innerHTML.match(/class="preview-row"/g)||[]).length,confirmationRoutine(data.classes,'2026-12',true,qa.teacher).length);
+  await click({},'closeRoutinePreview');
+
 
  }finally{for(const [k,v] of Object.entries(prev))globalThis[k]=v}
 });
