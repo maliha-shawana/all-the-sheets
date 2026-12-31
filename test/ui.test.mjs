@@ -14,7 +14,7 @@ test('render both slot checker views and verify teacher selection does not chang
  const data=normalize(fixture);
  data.routineVersions=Object.fromEntries(uniqueSessions(data.classes).map((c,i)=>[routineKey(c),'version-'+i]));
  data.routineConfirmed={};
- globalThis.fetch=async()=>({ok:true,json:async()=>({...data,mode:'snapshot',demoCapacity:1,admin:false})});
+ globalThis.fetch=async url=>({ok:true,json:async()=>url.includes('op=admin')?{requests:[],shoots:[],changes:[],baseline:true,shared:false}:({...data,mode:'snapshot',demoCapacity:1,admin:true})});
  globalThis.setInterval=()=>0;
  try{
   await import('../public/app.js');
@@ -36,6 +36,24 @@ test('render both slot checker views and verify teacher selection does not chang
   assert.equal((html.match(/data-slot-change=/g)||[]).length,5);
   assert.equal(html.slice(html.indexOf('January 2027 · Overall availability')),availBefore);
   assert.doesNotMatch(html,/Teacher busy|undefined \/ /);
+  await click({slotView:'clashes'});
+  listeners.change({target:{id:'clashScope',value:'month'}});
+  listeners.change({target:{id:'clashMonth',value:'2027-01'}});
+  html=el('#app').innerHTML;
+  assert.match(html,/Clash monitor/);assert.match(html,/18 Jan 2027/);assert.match(html,/25 Jan 2027/);
+  assert.match(html,/6 unique classes \/ 5 available/);assert.match(html,/clash-row/);
+  assert.match(html,/Sheet row/);
+  listeners.change({target:{id:'clashType',value:'teacher'}});
+  assert.doesNotMatch(el('#app').innerHTML,/6 unique classes \/ 5 available/);
+  await click({clashDay:'2027-01-18'});html=el('#app').innerHTML;
+  assert.match(html,/18 Jan 2027 · Slot breakdown/);
+  assert.match(html,/6 \/ 5<\/strong> booked/);assert.match(html,/slot-clash/);
+  await click({page:'admin'});await new Promise(r=>setImmediate(r));
+  assert.match(el('#app').innerHTML,/Review clashes/);
+  await click({admintab:'clashes'});
+  listeners.change({target:{id:'clashScope',value:'month'}});
+  listeners.change({target:{id:'clashMonth',value:'2027-01'}});
+  assert.match(el('#app').innerHTML,/6 unique classes \/ 5 available/);
   await click({page:'classes'});html=el('#app').innerHTML;
   assert.match(html,/All teachers · January 2027/);
   assert.match(html,/205 displayed classes/);

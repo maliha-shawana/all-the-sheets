@@ -30,8 +30,8 @@ test('teacher routine uses only three tracks, deduplicates, and is sorted by dat
 });
 test('January 1 snapshot has no entries and January 2 has 1/2/2 booked',()=>{
  const day1=daySlots(rows,'2027-01-01'),day2=daySlots(rows,'2027-01-02');
- assert.deepEqual(day1.map(s=>s.used),[0,0,0]);assert.deepEqual(day1.map(s=>s.free),[2,6,5]);
- assert.deepEqual(day2.map(s=>s.used),[1,2,2]);assert.deepEqual(day2.map(s=>s.free),[1,4,3]);
+ assert.deepEqual(day1.map(s=>s.used),[0,0,0]);assert.deepEqual(day1.map(s=>s.free),[2,5,5]);
+ assert.deepEqual(day2.map(s=>s.used),[1,2,2]);assert.deepEqual(day2.map(s=>s.free),[1,3,3]);
  assert.equal(hasMonthlySchedule(rows,'2027-01'),true);
 });
 test('Demo can use only its single 8:30 place; overflow elsewhere reserves actual capacity',()=>{

@@ -3,10 +3,10 @@ test('Google serial date/time normalized',()=>{assert.equal(date(46388),'2027-01
 const fixture=JSON.parse(readFileSync(new URL('../lib/snapshot.json',import.meta.url)));
 const d=normalize(fixture,true);
 test('January schedule from exported workbook',()=>{const c=d.classes.filter(x=>x.date.startsWith('2027-01'));assert.equal(c.filter(x=>x.track==='HSC 27 SMP').length,58);assert.equal(c.filter(x=>x.track==='HSC 28').length,130);assert.equal(c.filter(x=>x.track==='Demo class').length,21);assert.equal(c.filter(x=>x.track==='Q&A').length,0)});
-test('shared capacity totals exactly 2 / 6 / 5, including one Demo slot',()=>{
+test('shared capacity totals exactly 2 / 5 / 5, including one Demo slot',()=>{
  const slots=daySlots([], '2026-12-30','',3); // stale legacy override ignored
- assert.deepEqual(slots.map(s=>s.capacity),[2,6,5]);
- assert.deepEqual(slots.map(s=>s.free),[2,6,5]);
+ assert.deepEqual(slots.map(s=>s.capacity),[2,5,5]);
+ assert.deepEqual(slots.map(s=>s.free),[2,5,5]);
  assert.deepEqual(slots.map(s=>s.programs.find(p=>p.track==='Demo class').capacity),[0,0,1]);
 });
 test('overflow consumes shared capacity, never invents extra free slots',()=>{
