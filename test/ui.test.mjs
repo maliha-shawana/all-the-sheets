@@ -21,7 +21,20 @@ test('render both slot checker views and verify teacher selection does not chang
   await import('../public/app.js');
   await new Promise(r=>setImmediate(r));
   const click=async (dataset,id='')=>listeners.click({target:{closest:()=>({dataset,id})}});
-  await click({page:'slots'});let html=el('#app').innerHTML;
+  let html=el('#app').innerHTML;
+  const firstCards=html.slice(html.indexOf('class="teacher-home-cards"'),html.indexOf('Workspace overview'));
+  assert.match(firstCards,/data-page="classes"[\s\S]*Class Confirmation/);
+  assert.match(firstCards,/data-page="qa"[\s\S]*Q&A Confirmation/);
+  assert.ok(html.indexOf('teacher-home-cards')<html.indexOf('Scheduled classes'));
+  assert.deepEqual([...el('#navigation').innerHTML.matchAll(/data-page="([^"]+)"/g)].slice(0,2).map(m=>m[1]),['classes','qa']);
+  await click({page:'classes'});html=el('#app').innerHTML;
+  assert.match(html,/class="teacher-switch"/);assert.match(html,/data-page="classes" aria-current="page"/);
+  assert.ok(html.indexOf('id="routineTeacher"')<html.indexOf('id="month"'));
+  assert.match(html,/Select your name/);
+  await click({page:'qa'});html=el('#app').innerHTML;
+  assert.match(html,/data-page="qa" aria-current="page"/);
+  assert.match(html,/id="routineTeacher"/);
+  await click({page:'slots'});html=el('#app').innerHTML;
   assert.match(html,/Date-wise availability/);assert.match(html,/Teacher-wise routine/);assert.doesNotMatch(html,/id="slotTeacher"/);
   listeners.change({target:{id:'day',value:'2026-12-30'}});html=el('#app').innerHTML;
   assert.match(html,/30 Dec 2026 · Slot breakdown/);
@@ -104,7 +117,17 @@ test('render both slot checker views and verify teacher selection does not chang
   assert.match(preview.innerHTML,/Q&amp;A Routine · December 2026/);assert.match(preview.innerHTML,/href="https:\/\/example.com\/qa-link"/);
   assert.equal((preview.innerHTML.match(/class="preview-row"/g)||[]).length,confirmationRoutine(data.classes,'2026-12',true,qa.teacher).length);
   await click({},'closeRoutinePreview');
-
+  // Switching routine tabs keeps a teacher with assignments in both views.
+  const decemberTeachers=routineTeachers(confirmationRoutine(data.classes,'2026-12'));
+  const sharedTeacher=routineTeachers(confirmationRoutine(data.classes,'2026-12',true)).find(t=>decemberTeachers.includes(t));
+  assert.ok(sharedTeacher);
+  listeners.change({target:{id:'routineTeacher',value:sharedTeacher}});
+  await click({page:'classes'});
+  assert.ok(el('#app').innerHTML.includes(sharedTeacher+' · December 2026'));
+  assert.match(el('#app').innerHTML,/id="confirmRoutine"/);
+  await click({page:'qa'});
+  assert.ok(el('#app').innerHTML.includes(sharedTeacher+' · December 2026'));
+  assert.match(el('#app').innerHTML,/id="confirmRoutine"/);
 
  }finally{for(const [k,v] of Object.entries(prev))globalThis[k]=v}
 });

@@ -131,3 +131,54 @@ body.routine-preview-open{overflow:hidden}
  .preview-subject small,.preview-assignment,.preview-topic strong{font-size:9pt}
  .preview-footer{font-size:8pt;break-inside:avoid}
 }
+
+/* Teacher-first navigation: direct access on the landing page and both routine views. */
+.teacher-home{margin-bottom:24px}
+.teacher-home-head{margin-bottom:14px}
+.teacher-home-head h1,.teacher-page-heading h1{font-size:27px;line-height:1.2;margin:0 0 5px;letter-spacing:-.5px}
+.teacher-home-head p,.teacher-page-heading p{font-size:14px;color:var(--muted);margin:0;line-height:1.45}
+.teacher-home-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.teacher-entry{display:flex;align-items:center;gap:15px;width:100%;min-width:0;text-align:left;background:#154832;border:1px solid #154832;color:#fff;border-radius:14px;padding:21px;min-height:134px;transition:background .15s,transform .15s}
+.teacher-entry:hover{background:#1b5a3e;transform:translateY(-1px)}
+.teacher-entry-qa{background:#fff;color:#17372a;border-color:#b9d8c4}
+.teacher-entry-qa:hover{background:#f3faf3}
+.teacher-entry-icon{display:grid;place-items:center;width:49px;height:49px;flex:0 0 49px;border-radius:11px;background:#c6f47e;color:#143727;font-size:25px;font-weight:750}
+.teacher-entry-qa .teacher-entry-icon{background:#e0f0e4;color:#12664a}
+.teacher-entry-copy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.teacher-entry-copy strong{font-size:21px;line-height:1.2;letter-spacing:-.35px}
+.teacher-entry-copy small{font-size:13px;line-height:1.35;color:#d6e8db}
+.teacher-entry-qa .teacher-entry-copy small{color:#53675b}
+.teacher-entry-cta{font-size:12px;font-weight:750;color:#c6f47e;margin-top:5px}
+.teacher-entry-qa .teacher-entry-cta{color:#12664a}
+.teacher-entry-arrow{font-size:25px;flex-shrink:0;margin-left:auto}
+.teacher-entry:focus-visible,.teacher-switch-btn:focus-visible{outline:3px solid #78b995;outline-offset:3px}
+.workspace-overview-head{margin-top:0}
+.teacher-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px;max-width:560px}
+.teacher-switch-btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 10px;min-height:45px;border:1px solid #c7d9cc;border-radius:9px;background:white;color:#2c4e3b;font-size:14px;font-weight:650;line-height:1.35;text-align:center}
+.teacher-switch-btn.active{background:#154832;border-color:#154832;color:white}
+.teacher-switch-btn span{font-size:17px;font-weight:800}
+.teacher-page-heading{margin-bottom:14px}
+.routine-primary-controls{align-items:end;gap:12px}
+.routine-primary-controls .routine-name-field{flex:1 1 260px}
+.routine-primary-controls .field{margin:0}
+.routine-primary-controls .field label{font-weight:750;color:#294936}
+.routine-primary-controls .routine-teacher-picker input{min-height:46px}
+.routine-extra-controls{margin-top:15px;margin-bottom:14px}
+@media(max-width:760px){
+ .teacher-home{margin-bottom:21px}
+ .teacher-home-head h1,.teacher-page-heading h1{font-size:23px;margin-bottom:4px}
+ .teacher-home-head p,.teacher-page-heading p{font-size:13px}
+ .teacher-home-cards{grid-template-columns:1fr;gap:9px}
+ .teacher-entry{padding:14px;gap:12px;min-height:98px;border-radius:12px}
+ .teacher-entry-icon{width:42px;height:42px;flex-basis:42px;font-size:22px}
+ .teacher-entry-copy strong{font-size:18px}
+ .teacher-entry-copy small{font-size:12px}
+ .teacher-entry-cta{font-size:11px;margin-top:1px}
+ .teacher-entry-arrow{font-size:21px}
+ .teacher-switch{margin-bottom:13px}
+ .teacher-switch-btn{font-size:12px;padding:10px 6px;min-height:44px}
+ .routine-primary-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .routine-primary-controls .field{min-width:0}
+ .routine-extra-controls{gap:8px}
+ .routine-extra-controls .field{min-width:130px}
+}
